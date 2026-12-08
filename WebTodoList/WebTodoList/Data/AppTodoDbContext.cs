@@ -15,6 +15,8 @@ public class AppTodoDbContext : IdentityDbContext<UserEntity, RoleEntity, int>
 
     public DbSet<TaskEntity> Tasks { get; set; }
     public DbSet<AreaEntity> Areas { get; set; }
+    public DbSet<DistrictEntity> Districts { get; set; }
+    public DbSet<SettlementEntity> Settlements { get; set; }
 
 
 
