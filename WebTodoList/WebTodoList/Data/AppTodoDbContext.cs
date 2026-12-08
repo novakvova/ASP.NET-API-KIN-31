@@ -1,6 +1,7 @@
 ﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using WebTodoList.Data.Identity;
+using WebTodoList.Data.Location;
 
 namespace WebTodoList.Data;
 
@@ -13,6 +14,9 @@ public class AppTodoDbContext : IdentityDbContext<UserEntity, RoleEntity, int>
     }
 
     public DbSet<TaskEntity> Tasks { get; set; }
+    public DbSet<AreaEntity> Areas { get; set; }
+
+
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
