@@ -1,8 +1,14 @@
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Newtonsoft.Json;
+using System.Diagnostics;
+using System.Text;
 using System.Xml.Linq;
 using WebTodoList.Data;
 using WebTodoList.Data.Identity;
+using WebTodoList.Data.Location;
+using WebTodoList.Models.Novaposhta;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -50,6 +56,8 @@ using(var scope = app.Services.CreateScope())
 
     var roleManager = scope.ServiceProvider
         .GetService<RoleManager<RoleEntity>>();
+
+    var dbContext = scope.ServiceProvider.GetService<AppTodoDbContext>();
     
     if(roleManager.Roles.Any() == false)
     {
@@ -113,6 +121,51 @@ using(var scope = app.Services.CreateScope())
         }
     }
 
+    const string apiKey = "27e98316d8976226c4d4185fa2650f10";
+    const string url = "https://api.novaposhta.ua/v2.0/json/";
+    if(dbContext.Areas.Any()==false)
+    {
+        //відправляємо запит на нову пошту по областях
+        // Формуємо тіло запиту
+        var requestData = new
+        {
+            apiKey = apiKey,
+            modelName = "AddressGeneral",
+            calledMethod = "getSettlementAreas",
+            methodProperties = new
+            {
+                Ref = ""
+            }
+        };
+        string json = JsonConvert.SerializeObject(requestData);
+        var content = new StringContent(
+            json,
+            Encoding.UTF8,
+            "applicaction/json"
+        );
+        using HttpClient client = new HttpClient();
+
+        var resp = await client.PostAsync(url, content);
+        resp.EnsureSuccessStatusCode();
+        var stringResult = await resp.Content.ReadAsStringAsync();
+
+        var myResult = JsonConvert.DeserializeObject<NovaPoshtaResponse<SettlementArea>>(stringResult);
+        //Console.WriteLine($"-- -- {myResult.Success}");
+        if(myResult.Success)
+        {
+            int count = 0;
+            foreach(var item in myResult.Data)
+            {
+                AreaEntity area = new AreaEntity();
+                area.Name = item.Description;
+                area.Ref = Guid.Parse(item.Ref);
+                dbContext.Areas.Add(area);
+                dbContext.SaveChanges();
+                count++;
+            }
+            Console.WriteLine("Провели seed для обастей " + count);
+        }
+    }
 }
 
 app.Run();
